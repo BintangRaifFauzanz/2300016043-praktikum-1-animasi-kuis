@@ -39,7 +39,7 @@ class _QuestionScreenState extends State<QuestionScreen> {
             child: Column(
               children: [
                 QuestionCard(question: viewModel.currentQuestion?.question),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
                 if (_isGameOver)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
@@ -182,10 +182,10 @@ class QuestionCard extends StatelessWidget {
         key: ValueKey(question),
         elevation: 4,
         child: Padding(
-          padding: const EdgeInsets.all(16.0),
+          padding: const EdgeInsets.all(14.0),
           child: Text(
             question ?? '',
-            style: Theme.of(context).textTheme.displaySmall,
+            style: Theme.of(context).textTheme.headlineSmall,
           ),
         ),
       ),
@@ -209,8 +209,9 @@ class AnswerCards extends StatelessWidget {
   Widget build(BuildContext context) {
     return GridView.count(
       shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
       crossAxisCount: 2,
-      childAspectRatio: 5 / 2,
+      childAspectRatio: 3.4,
       children: List.generate(answers.length, (index) {
         var color = Theme.of(context).colorScheme.primaryContainer;
         if (correctAnswer == index) {
@@ -222,17 +223,19 @@ class AnswerCards extends StatelessWidget {
             key: ValueKey(answers[index]),
             color: color,
             elevation: 2,
-            margin: EdgeInsets.all(8),
+            margin: const EdgeInsets.all(6),
             clipBehavior: Clip.hardEdge,
             child: InkWell(
               onTap: () => onTapped(index),
               child: Padding(
-                padding: EdgeInsets.all(16.0),
+                padding: const EdgeInsets.all(12.0),
                 child: Center(
                   child: Text(
                     answers.length > index ? answers[index] : '',
                     style: Theme.of(context).textTheme.titleMedium,
-                    overflow: TextOverflow.clip,
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 2,
                   ),
                 ),
               ),
@@ -317,23 +320,26 @@ class _CardFlipEffectState extends State<CardFlipEffect>
       animation: _animationWithDelay,
       builder: (context, child) {
         final value = _animationWithDelay.value;
-        final isAnimating = _controller.isAnimating;
+        final isAnimating = _controller.isAnimating && value < 1.0;
 
-        Widget displayedChild;
         if (!isAnimating) {
-          displayedChild = child!;
-        } else if (value < 0.5) {
-          displayedChild = _previousChild ?? child!;
-        } else {
-          displayedChild = Transform.flip(
-            flipY: true,
-            child: child,
-          );
+          return child!;
         }
+
+        final bool showNewChild = value >= 0.5;
+        final double angle = showNewChild
+            ? (value - 1.0) * math.pi
+            : value * math.pi;
+
+        final Widget displayedChild = showNewChild
+            ? child!
+            : (_previousChild ?? child!);
 
         return Transform(
           alignment: Alignment.center,
-          transform: Matrix4.identity()..rotateX(value * math.pi),
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, 0.001)
+            ..rotateX(angle),
           child: displayedChild,
         );
       },
@@ -426,7 +432,7 @@ class StatusBar extends StatelessWidget {
     return Card(
       elevation: 4,
       child: Padding(
-        padding: EdgeInsets.all(8.0),
+        padding: const EdgeInsets.all(8.0),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
